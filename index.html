@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="vi" style="height: 100%; margin: 0;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI CV Screening System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        body {
+            background: radial-gradient(circle at top right, #2d1b4d, #0a0510);
+            color: #ffffff;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Bubbles */
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            z-index: -1;
+        }
+        .bubble-1 {
+            width: 384px;
+            height: 384px;
+            filter: blur(120px);
+            opacity: 0.3;
+            background: #9333ea;
+            top: -80px;
+            left: -80px;
+        }
+        .bubble-2 {
+            width: 320px;
+            height: 320px;
+            filter: blur(100px);
+            opacity: 0.2;
+            background: #3b82f6;
+            bottom: 40px;
+            right: 40px;
+        }
+
+        .container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            z-index: 10;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-icon {
+            font-size: 1.875rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background-image: linear-gradient(to right, #e9d5ff, #bfdbfe);
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-dot {
+            height: 8px;
+            width: 8px;
+            border-radius: 50%;
+            background-color: #4ade80;
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+
+        .status-text {
+            font-size: 0.75rem;
+            color: #d8b4fe;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 500;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 5fr 7fr;
+            gap: 24px;
+            flex: 1;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .left-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border-radius: 1rem;
+            padding: 20px;
+        }
+
+        .card-flex {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card-flex-1 {
+            flex: 1;
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #d8b4fe;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 12px;
+        }
+
+        label {
+            font-size: 0.625rem;
+            color: #9ca3af;
+            margin-bottom: 4px;
+            margin-left: 4px;
+        }
+
+        input[type="text"], textarea {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            padding: 8px 12px;
+            font-size: 0.875rem;
+            color: #ffffff;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.5);
+        }
+
+        textarea {
+            resize: none;
+            height: 100px;
+        }
+
+        .dropzone {
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: rgba(192, 132, 252, 0.5);
+        }
+
+        .dropzone-icon {
+            font-size: 2.25rem;
+            margin-bottom: 8px;
+        }
+
+        .dropzone p {
+            font-size: 0.75rem;
+            color: #d1d5db;
+            text-align: center;
+        }
+        
+        .dropzone-hint {
+            font-size: 0.625rem;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .file-list {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .file-chip {
+            background: rgba(168, 85, 247, 0.2);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            color: #e9d5ff;
+            font-size: 0.625rem;
+            padding: 4px 8px;
+            border-radius: 0.375rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .file-chip span {
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-chip button {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            margin-left: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            line-height: 1;
+        }
+        
+        .file-chip button:hover {
+            color: #ffffff;
+        }
+
+        .btn {
+            display: block;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            border-radius: 0.75rem;
+            background: linear-gradient(to right, #9333ea, #2563eb);
+            box-shadow: 0 10px 15px -3px rgba(168, 85, 247, 0.2);
+            font-size: 0.875rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-success {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 24px;
+            background-color: #16a34a;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(20, 83, 45, 0.2);
+        }
+        
+        .btn-success:hover {
+            background-color: #15803d;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 16px;
+        }
+
+        .progress-container {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+
+        .progress-text {
+            font-size: 0.625rem;
+            color: #9ca3af;
+        }
+
+        .progress-bar-bg {
+            width: 128px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(to right, #a855f7, #3b82f6);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .table-responsive {
+            flex: 1;
+            overflow: auto;
+        }
+        
+        .table-responsive::-webkit-scrollbar {
+            width: 4px;
+        }
+        .table-responsive::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .table-responsive::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+            text-align: left;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background: #1a1130;
+            z-index: 20;
+            color: #9ca3af;
+            text-transform: uppercase;
+            font-size: 0.5625rem;
+            letter-spacing: 0.1em;
+        }
+
+        th {
+            padding: 12px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        th.text-center { text-align: center; }
+        th.text-right { text-align: right; }
+
+        td {
+            padding: 16px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .candidate-idx {
+            color: #6b7280;
+            font-family: monospace;
+        }
+        
+        .candidate-name {
+            font-weight: 500;
+        }
+        
+        .candidate-score {
+            text-align: center;
+            font-weight: 700;
+        }
+        
+        .candidate-obs {
+            font-size: 0.625rem;
+            color: #d1d5db;
+            max-width: 150px;
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 0.25rem;
+            font-size: 0.5625rem;
+            display: inline-block;
+            border: 1px solid transparent;
+        }
+
+        .badge-green {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+
+        .badge-red {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        
+        .badge-yellow {
+            background: rgba(234, 179, 8, 0.2);
+            color: #facc15;
+            border-color: rgba(234, 179, 8, 0.3);
+        }
+        
+        .badge-neutral {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ccc;
+            border-color: rgba(255,255,255,0.2);
+        }
+        
+        .footer-action {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                overflow-y: auto;
+            }
+            .container {
+                overflow: visible;
+            }
+            .main-content {
+                grid-template-columns: 1fr;
+                overflow: visible;
+            }
+            .card {
+                height: auto;
+            }
+            .table-responsive {
+                overflow: visible;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bubble bubble-1"></div>
+    <div class="bubble bubble-2"></div>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-title">
+                <span class="header-icon">🤖</span>
+                <h1>AI CV Screening System</h1>
+            </div>
+            <div class="header-status">
+                <div class="status-dot"></div>
+                <span class="status-text">System Online</span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <section class="left-col">
+                <!-- Card 1: Thông Tin Đợt Tuyển -->
+                <div class="card card-flex">
+                    <h2 class="card-title">Campaign Information</h2>
+                    <div class="form-group">
+                        <label for="campaign">Campaign Name</label>
+                        <input type="text" id="campaign" placeholder="VD: Tuyển dụng Frontend Developer Q3/2026">
+                    </div>
+                    <div class="form-group">
+                        <label for="jd">Job Description (JD)</label>
+                        <textarea id="jd" placeholder="Nhập chi tiết yêu cầu công việc, kỹ năng, kinh nghiệm..."></textarea>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="emails">Report Recipients (Emails)</label>
+                        <input type="text" id="emails" placeholder="VD: manager@company.com, hr@company.com">
+                    </div>
+                </div>
+
+                <!-- Card 2: Tải Hồ Sơ -->
+                <div class="card card-flex card-flex-1">
+                    <h2 class="card-title">Upload Documents</h2>
+                    <div class="dropzone" id="dropzone">
+                        <span class="dropzone-icon">📂</span>
+                        <p>Drag & Drop CV files here or click to browse</p>
+                        <span class="dropzone-hint">(PDF, DOCX, TXT)</span>
+                        <input type="file" id="fileInput" accept=".pdf,.txt,.docx" multiple>
+                    </div>
+                    <div class="file-list" id="fileList"></div>
+                </div>
+
+                <button id="btnAnalyze" class="btn btn-primary">🚀 Bắt Đầu Phân Tích AI</button>
+            </section>
+
+            <section class="right-col">
+                <!-- Card 3: Kết Quả -->
+                <div class="card hidden card-flex card-flex-1" id="resultCard" style="height: 100%;">
+                    <div class="result-header">
+                        <div>
+                            <h2 class="card-title" style="margin-bottom: 0;">Analysis Results</h2>
+                        </div>
+                        
+                        <!-- Progress Bar integrated into header -->
+                        <div id="progressContainer" class="progress-container hidden">
+                            <div class="progress-text" id="progressText">Processed: 0/0 Candidates</div>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" id="progressBar"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table id="resultTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Candidate</th>
+                                    <th class="text-center">Score</th>
+                                    <th>Observations</th>
+                                    <th class="text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultBody">
+                                <!-- Rows will be added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="footer-action">
+                        <button id="btnReport" class="btn btn-success hidden">📧 Gửi Báo Cáo Cho Sếp</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListContainer = document.getElementById('fileList');
+        const btnAnalyze = document.getElementById('btnAnalyze');
+        const btnReport = document.getElementById('btnReport');
+        const jdInput = document.getElementById('jd');
+        const campaignInput = document.getElementById('campaign');
+        const emailsInput = document.getElementById('emails');
+        
+        const progressContainer = document.getElementById('progressContainer');
+        const progressText = document.getElementById('progressText');
+        const progressBar = document.getElementById('progressBar');
+        
+        const resultCard = document.getElementById('resultCard');
+        const resultBody = document.getElementById('resultBody');
+
+        // State
+        let selectedFiles = [];
+        let allResults = [];
+        const WEBHOOK_1_URL = "https://n8nhoctap.tino.page/webhook/phan-tich-cv";
+        const WEBHOOK_2_URL = "https://n8nhoctap.tino.page/webhook/cv-send-mail";
+
+        // Drag & Drop Handlers
+        dropzone.addEventListener('click', () => fileInput.click());
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFiles(e.target.files);
+            }
+            fileInput.value = ''; // Reset input
+        });
+
+        function handleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (!selectedFiles.some(f => f.name === file.name && f.size === file.size)) {
+                    selectedFiles.push(file);
+                }
+            }
+            renderFileList();
+        }
+
+        window.removeFile = function(index) {
+            selectedFiles.splice(index, 1);
+            renderFileList();
+        }
+
+        function renderFileList() {
+            fileListContainer.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const chip = document.createElement('div');
+                chip.className = 'file-chip';
+                chip.innerHTML = `
+                    <span title="${file.name}">${file.name}</span>
+                    <button type="button" onclick="window.removeFile(${index})">&times;</button>
+                `;
+                fileListContainer.appendChild(chip);
+            });
+        }
+
+        // Processing Logic
+        btnAnalyze.addEventListener('click', async () => {
+            const jd = jdInput.value.trim();
+            const campaign = campaignInput.value.trim();
+
+            if (!jd) {
+                alert("Vui lòng nhập Mô tả công việc (JD)!");
+                return;
+            }
+            if (selectedFiles.length === 0) {
+                alert("Vui lòng tải lên ít nhất 1 file CV!");
+                return;
+            }
+
+            // UI Transitions
+            btnAnalyze.classList.add('hidden');
+            resultCard.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+            resultBody.innerHTML = ''; 
+            allResults = [];
+            btnReport.classList.add('hidden');
+            
+            const total = selectedFiles.length;
+            progressText.innerText = `Processed: 0/${total} Candidates`;
+            progressBar.style.width = '0%';
+
+            for (let i = 0; i < total; i++) {
+                const file = selectedFiles[i];
+                const formData = new FormData();
+                formData.append('jd', jd);
+                formData.append('campaign', campaign);
+                formData.append('file', file);
+
+                try {
+                    const response = await fetch(WEBHOOK_1_URL, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    console.log("Webhook Response Status:", response.status, response.statusText);
+                    console.log("Webhook Response Headers:", Object.fromEntries(response.headers.entries()));
+                    
+                    const responseText = await response.text();
+                    console.log("Raw response from webhook:", responseText);
+                    
+                    let result;
+                    try {
+                        let cleanText = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
+                        result = JSON.parse(cleanText);
+                    } catch (e) {
+                        console.warn("Could not parse JSON:", e);
+                        result = {
+                            name: file.name,
+                            score: "N/A",
+                            comment: responseText || "Lỗi phân tích hoặc phản hồi từ server không phải JSON",
+                            conclusion: "Lỗi"
+                        };
+                    }
+                    
+                    // Xử lý các cấu trúc dữ liệu trả về khác nhau từ n8n
+                    let data = result;
+                    while (Array.isArray(data) && data.length > 0) {
+                        data = data[0];
+                    }
+                    if (data && data.json) {
+                        data = data.json;
+                    } else if (data && data.data) {
+                        data = data.data;
+                    }
+                    while (Array.isArray(data) && data.length > 0) {
+                        data = data[0];
+                    }
+                    
+                    console.log("RAW RESPONSE:", JSON.stringify(data, null, 2));
+                    
+                    // Fallback nếu data là chuỗi
+                    if (typeof data === 'string') {
+                        data = {
+                            name: file.name,
+                            score: "0",
+                            comment: data,
+                            conclusion: "Hoàn tất"
+                        };
+                    }
+
+                    const rawName = getField(data, ["Tên Ứng Viên", "name", "candidate", "ten", "ten_ung_vien"]) || file.name;
+                    let rawScore = getField(data, ["Điểm Phù Hợp (%)", "Điểm Phù Hợp", "score", "diem", "match"]);
+                    if (rawScore === undefined || rawScore === null) rawScore = "0";
+                    const rawComment = getField(data, ["Đánh Giá Nhanh", "observation", "comment", "nhan_xet", "Nhận Xét"]) || "Đã phân tích xong";
+                    const rawConclusion = getField(data, ["Kết Luận (Tuyển/Loại)", "Kết Luận", "conclusion", "ket_luan", "status"]) || "Chưa rõ";
+
+                    let score = parseInt(String(rawScore).replace(/[^0-9]/g, ""), 10);
+                    if (isNaN(score)) score = 0;
+
+                    const rowData = {
+                        name: rawName,
+                        score: score,
+                        comment: rawComment,
+                        conclusion: rawConclusion
+                    };
+
+                    allResults.push(rowData);
+                    appendRowToTable(i + 1, rowData);
+
+                } catch (error) {
+                    console.error("Error analyzing file:", file.name);
+                    console.error("Specific Error details:", {
+                        message: error.message,
+                        name: error.name,
+                        stack: error.stack
+                    });
+                    const errorRow = {
+                        name: file.name,
+                        score: "Lỗi",
+                        comment: "Không thể kết nối đến Webhook: " + error.message,
+                        conclusion: "Thất bại"
+                    };
+                    allResults.push(errorRow);
+                    appendRowToTable(i + 1, errorRow);
+                }
+
+                // Update Progress
+                progressText.innerText = `Processed: ${i + 1}/${total} Candidates`;
+                progressBar.style.width = `${((i + 1) / total) * 100}%`;
+            }
+
+            btnReport.classList.remove('hidden');
+            progressText.innerText = `Processed: ${total}/${total} Candidates`;
+        });
+
+        function getField(obj, keys) {
+            if (!obj || typeof obj !== 'object') return undefined;
+            
+            // Cách 1: So khớp chính xác sau khi trim và lowercase
+            for (const k of keys) {
+                for (const realKey in obj) {
+                    if (realKey.trim().toLowerCase() === k.trim().toLowerCase()) {
+                        return obj[realKey];
+                    }
+                }
+            }
+            
+            // Cách 2: So khớp lỏng (bỏ dấu, bỏ khoảng trắng, bỏ ký tự đặc biệt)
+            const normalize = str => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            for (const k of keys) {
+                const normK = normalize(k);
+                for (const realKey in obj) {
+                    const normReal = normalize(realKey);
+                    if (normReal === normK || normReal.includes(normK)) {
+                        return obj[realKey];
+                    }
+                }
+            }
+            
+            return undefined;
+        }
+
+        function appendRowToTable(index, data) {
+            const tr = document.createElement('tr');
+            
+            let badgeClass = 'badge-neutral';
+            const conclusionStr = String(data.conclusion || 'Chưa rõ');
+            
+            // Chuẩn hóa chuỗi để so sánh
+            const removeAccents = (str) => {
+                return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            };
+            const lowerConclusion = removeAccents(conclusionStr);
+            
+            let displayConclusion = conclusionStr;
+            
+            if (lowerConclusion.includes('tuyen') || lowerConclusion.includes('dat') || lowerConclusion.includes('pass')) {
+                badgeClass = 'badge-green';
+                displayConclusion = "Tuyển";
+            } else if (lowerConclusion.includes('loai') || lowerConclusion.includes('fail') || lowerConclusion.includes('rot')) {
+                badgeClass = 'badge-red';
+                displayConclusion = "Loại";
+            } else if (lowerConclusion.includes('interview') || lowerConclusion.includes('phong van')) {
+                badgeClass = 'badge-yellow';
+                displayConclusion = "Phỏng vấn";
+            } else {
+                displayConclusion = "Chưa rõ";
+            }
+            
+            let scoreColor = '#fff';
+            const numScore = parseFloat(data.score);
+            if (!isNaN(numScore)) {
+                if (numScore >= 80) scoreColor = '#4ade80';
+                else if (numScore >= 60) scoreColor = '#facc15';
+                else scoreColor = '#f87171';
+            }
+
+            const formattedIndex = index.toString().padStart(2, '0');
+
+            tr.innerHTML = `
+                <td class="candidate-idx">${formattedIndex}</td>
+                <td class="candidate-name">${String(data.name)}</td>
+                <td class="candidate-score" style="color: ${scoreColor}">${data.score}%</td>
+                <td class="candidate-obs">${String(data.comment)}</td>
+                <td class="text-right"><span class="badge ${badgeClass}">${displayConclusion.toUpperCase()}</span></td>
+            `;
+            resultBody.appendChild(tr);
+        }
+
+        // Send Report Logic
+        btnReport.addEventListener('click', async () => {
+            const campaign = campaignInput.value.trim() || "Chiến dịch không tên";
+            const emailsRaw = emailsInput.value;
+            
+            if (!emailsRaw) {
+                alert("Vui lòng nhập ít nhất 1 email để nhận báo cáo!");
+                return;
+            }
+
+            const recipients = emailsRaw.split(',').map(email => email.trim()).filter(email => email);
+            
+            if (recipients.length === 0) {
+                alert("Danh sách email không hợp lệ!");
+                return;
+            }
+
+            btnReport.disabled = true;
+            btnReport.innerHTML = "<span>⏳ Đang gửi...</span>";
+
+            try {
+                const response = await fetch(WEBHOOK_2_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        campaign: campaign,
+                        recipients: recipients
+                    })
+                });
+
+                if (response.ok) {
+                    alert("✅ Báo cáo đã được gửi đến trưởng phòng!");
+                    btnReport.classList.add('hidden');
+                } else {
+                    alert("❌ Có lỗi xảy ra khi gửi báo cáo (Server báo lỗi).");
+                }
+            } catch (error) {
+                console.error("Error sending report:", error);
+                alert("❌ Lỗi mạng: Không thể gửi báo cáo.");
+            } finally {
+                btnReport.disabled = false;
+                btnReport.innerHTML = "<span>📧 Gửi Báo Cáo Cho Sếp</span>";
+            }
+        });
+    </script>
+</body>
+</html>
